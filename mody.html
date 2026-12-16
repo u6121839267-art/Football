@@ -1,0 +1,998 @@
+html_code = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Football Dataset | Weekly Management Briefing (Motion Edition)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #040914;
+    --slide-bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-soft: #f1f5f9;
+    --navy: #0f172a;
+    --slate: #334155;
+    --muted: #64748b;
+    --blue: #2563eb;
+    --cyan: #06b6d4;
+    --teal: #0d9488;
+    --amber: #d97706;
+    --coral: #e11d48;
+    --border: rgba(15, 23, 42, 0.08);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background: var(--bg-deep);
+    color: var(--navy);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #bgCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Kinetic Floating Background Shapes Inside Slide */
+  .kinetic-shapes {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .k-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(42px);
+    opacity: 0.28;
+    animation: floatBlob 12s ease-in-out infinite alternate;
+  }
+  .k-blob.b1 {
+    width: 260px; height: 260px;
+    background: rgba(37, 99, 235, 0.22);
+    top: -60px; right: -40px;
+  }
+  .k-blob.b2 {
+    width: 220px; height: 220px;
+    background: rgba(13, 148, 136, 0.2);
+    bottom: -50px; left: -30px;
+    animation-delay: -5s;
+    animation-direction: alternate-reverse;
+  }
+  @keyframes floatBlob {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(18px, -16px) scale(1.08); }
+    100% { transform: translate(-12px, 14px) scale(0.96); }
+  }
+
+  .deck {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 24px 72px;
+    perspective: 1900px;
+  }
+
+  .slide {
+    display: none;
+    width: min(95vw, calc((95vh - 60px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    background: var(--slide-bg);
+    border-radius: 26px;
+    overflow: hidden;
+    position: relative;
+    padding: 4.3% 5.2%;
+    box-shadow:
+      0 35px 100px rgba(0, 0, 0, 0.78),
+      0 0 0 1px rgba(255, 255, 255, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    transform-style: preserve-3d;
+  }
+
+  .slide > *:not(.kinetic-shapes):not(.auto-bar) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .slide.active {
+    display: flex;
+    flex-direction: column;
+    animation: slideNext 0.72s var(--ease-spring) forwards;
+  }
+  .slide.active.from-prev {
+    animation: slidePrev 0.72s var(--ease-spring) forwards;
+  }
+
+  @keyframes slideNext {
+    0% { opacity: 0; transform: translateX(52px) rotateY(-6deg) scale(0.95); filter: blur(4px); }
+    100% { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); filter: blur(0); }
+  }
+  @keyframes slidePrev {
+    0% { opacity: 0; transform: translateX(-52px) rotateY(6deg) scale(0.95); filter: blur(4px); }
+    100% { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); filter: blur(0); }
+  }
+
+  /* Choreographed Multi-Axis Entrances */
+  .slide.active .anim { opacity: 0; }
+  .slide.active .up { animation: animUp 0.65s var(--ease-spring) forwards; }
+  .slide.active .pop { animation: animPop 0.68s var(--ease-bounce) forwards; }
+  .slide.active .left { animation: animLeft 0.65s var(--ease-spring) forwards; }
+  .slide.active .zoom { animation: animZoom 0.7s var(--ease-spring) forwards; }
+
+  .d1 { animation-delay: 0.05s !important; }
+  .d2 { animation-delay: 0.13s !important; }
+  .d3 { animation-delay: 0.21s !important; }
+  .d4 { animation-delay: 0.29s !important; }
+  .d5 { animation-delay: 0.37s !important; }
+  .d6 { animation-delay: 0.45s !important; }
+
+  @keyframes animUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes animPop {
+    from { opacity: 0; transform: scale(0.84) translateY(14px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes animLeft {
+    from { opacity: 0; transform: translateX(-28px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes animZoom {
+    from { opacity: 0; transform: scale(0.92); filter: blur(3px); }
+    to { opacity: 1; transform: scale(1); filter: blur(0); }
+  }
+
+  /* Continuous Subtle Micro-Motions on Active Slide */
+  .slide.active .card.float-idle {
+    animation: animPop 0.68s var(--ease-bounce) forwards, idleBob 5.5s ease-in-out 0.8s infinite;
+  }
+  .slide.active .card.float-idle.d3 {
+    animation-delay: 0.21s, 1.1s;
+  }
+  .slide.active .card.float-idle.d4 {
+    animation-delay: 0.29s, 1.4s;
+  }
+  @keyframes idleBob {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-4px); }
+  }
+
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: clamp(10px, 0.8vw, 13px);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--blue);
+    font-weight: 800;
+  }
+  .kicker::before {
+    content: "";
+    width: 22px;
+    height: 2.5px;
+    background: linear-gradient(90deg, var(--blue), var(--teal));
+    border-radius: 3px;
+    animation: barPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes barPulse {
+    0%, 100% { width: 22px; opacity: 1; }
+    50% { width: 32px; opacity: 0.7; }
+  }
+
+  h1 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: clamp(36px, 4.7vw, 72px);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    margin: 16px 0 14px;
+    color: var(--navy);
+    font-weight: 700;
+    max-width: 780px;
+  }
+
+  h2 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: clamp(24px, 2.7vw, 42px);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    margin: 6px 0 6px;
+    color: var(--navy);
+    font-weight: 700;
+  }
+
+  .sub {
+    font-size: clamp(13px, 1.15vw, 17.5px);
+    line-height: 1.42;
+    color: var(--muted);
+    max-width: 760px;
+    margin: 0;
+  }
+
+  .footer {
+    position: absolute;
+    bottom: 3%;
+    left: 5.2%;
+    right: 5.2%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #94a3b8;
+    font-size: clamp(9px, 0.74vw, 12px);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    border-top: 1px solid var(--border);
+    padding-top: 9px;
+  }
+
+  .grid { display: grid; gap: 18px; }
+  .two { grid-template-columns: 1.08fr 0.92fr; }
+  .three { grid-template-columns: repeat(3, 1fr); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.06);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    will-change: transform;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(37, 99, 235, 0.09), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+  .card:hover::before { opacity: 1; }
+  .card:hover {
+    box-shadow: 0 22px 44px -10px rgba(15, 23, 42, 0.14);
+    border-color: rgba(37, 99, 235, 0.3);
+  }
+
+  .metric { padding: 20px 24px; }
+  .metric::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--accent, var(--blue));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.85s var(--ease-spring) 0.25s;
+  }
+  .slide.active .metric::after { transform: scaleX(1); }
+
+  .metric .value {
+    font-size: clamp(28px, 3.2vw, 48px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--navy);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric .label {
+    font-size: clamp(11.5px, 0.96vw, 14.5px);
+    color: var(--slate);
+    line-height: 1.35;
+    margin-top: 7px;
+    font-weight: 500;
+  }
+
+  .panel { padding: 20px 24px; }
+  .panel h3 {
+    margin: 0 0 14px;
+    font-size: clamp(13.5px, 1.15vw, 17.5px);
+    font-weight: 700;
+    color: var(--navy);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bigline {
+    font-size: clamp(17px, 1.55vw, 23px);
+    line-height: 1.28;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: -0.02em;
+  }
+
+  .note {
+    font-size: clamp(10.5px, 0.85vw, 13px);
+    color: var(--muted);
+    line-height: 1.42;
+    margin: 10px 0 0;
+  }
+
+  /* Animated Shimmer Bars */
+  .barrow {
+    display: grid;
+    grid-template-columns: 124px 1fr 78px;
+    align-items: center;
+    gap: 12px;
+    margin: 11px 0;
+    font-size: clamp(11.5px, 0.94vw, 14px);
+    color: var(--slate);
+    font-weight: 600;
+  }
+  .track {
+    height: 14px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--blue);
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 0.95s var(--ease-spring) 0.25s, width 0.7s var(--ease-spring);
+    position: relative;
+    overflow: hidden;
+  }
+  .fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    transform: translateX(-100%);
+    animation: shimmer 2.4s infinite;
+  }
+  .slide.active .fill { transform: scaleX(1); }
+
+  @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+  /* Animated SVG Donut Ring on Slide 3 */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 14px;
+    background: var(--surface-soft);
+    border-radius: 14px;
+    margin-top: 12px;
+  }
+  .donut-svg {
+    width: 72px; height: 72px; flex-shrink: 0;
+    transform: rotate(-90deg);
+  }
+  .donut-base { fill: none; stroke: #2dd4bf; stroke-width: 9; }
+  .donut-male {
+    fill: none; stroke: #2563eb; stroke-width: 9;
+    stroke-linecap: round;
+    stroke-dasharray: 188.5;
+    stroke-dashoffset: 188.5;
+    transition: stroke-dashoffset 1.1s var(--ease-spring) 0.3s;
+  }
+  .slide.active .donut-male {
+    stroke-dashoffset: 5.3; /* 97.2% of 188.5 */
+  }
+
+  /* Pills & Switchers */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 15px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #e0f2fe;
+    font-size: clamp(10.5px, 0.86vw, 13px);
+    font-weight: 600;
+    backdrop-filter: blur(8px);
+    transition: transform 0.25s var(--ease-bounce), background 0.2s ease;
+  }
+  .pill:hover { transform: translateY(-3px) scale(1.03); background: rgba(255, 255, 255, 0.18); }
+
+  .pulse-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #34d399;
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75);
+    animation: ping 1.8s infinite;
+  }
+  @keyframes ping {
+    0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); }
+    70% { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  }
+
+  .toggle-group {
+    display: inline-flex;
+    background: var(--surface-soft);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .toggle-btn {
+    border: 0; background: transparent; padding: 5px 12px; border-radius: 999px;
+    font-family: inherit; font-size: 11.5px; font-weight: 700; color: var(--muted);
+    cursor: pointer; transition: all 0.2s ease;
+  }
+  .toggle-btn.active { background: var(--navy); color: #ffffff; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.2); }
+
+  /* Entity Schema Cards */
+  .schema-badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 800; background: #eff6ff; color: var(--blue); margin-bottom: 8px;
+  }
+  .schema-badge.teal { background: #f0fdfa; color: var(--teal); }
+  .schema-badge.amber { background: #fffbeb; color: var(--amber); }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 8px;
+    background: var(--surface-soft); color: var(--slate); border: 1px solid var(--border);
+    transition: transform 0.2s var(--ease-bounce), background 0.2s ease, color 0.2s ease;
+  }
+  .card:hover .chip {
+    transform: translateY(-2px);
+    background: #eff6ff;
+    color: var(--blue);
+  }
+
+  /* Cover Orbital Kinetic System */
+  .cover {
+    background: radial-gradient(circle at 82% 24%, #115e59 0%, #0f294a 48%, #070f20 100%);
+    color: white; justify-content: center;
+  }
+  .cover h1 { color: #ffffff; }
+  .cover .sub { color: #cbd5e1; font-size: clamp(15px, 1.3vw, 20px); }
+  .cover .kicker { color: #5eead4; }
+  .cover .footer { color: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.14); }
+
+  .orbit-stage {
+    position: absolute; right: 2%; top: 50%; transform: translateY(-50%);
+    width: 34vw; height: 34vw; pointer-events: none;
+  }
+  .orbit-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 1px dashed rgba(94, 234, 212, 0.35);
+    animation: spinSlow 28s linear infinite;
+  }
+  .orbit-ring.r2 {
+    inset: 15%; border-style: solid; border-color: rgba(147, 197, 253, 0.28);
+    animation: spinSlow 18s linear infinite reverse;
+  }
+  .orbit-ring.r3 {
+    inset: 31%; border-color: rgba(255, 255, 255, 0.32);
+    background: radial-gradient(circle, rgba(45, 212, 191, 0.42), rgba(37, 99, 235, 0.12) 65%, transparent);
+    animation: breathe 4s ease-in-out infinite alternate;
+  }
+  .orbit-node {
+    position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; border-radius: 50%;
+    background: #5eead4; box-shadow: 0 0 18px #5eead4;
+  }
+  .orbit-ring.r2 .orbit-node { background: #60a5fa; box-shadow: 0 0 18px #60a5fa; }
+
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+  @keyframes breathe {
+    from { transform: scale(0.9); opacity: 0.72; }
+    to { transform: scale(1.1); opacity: 1; }
+  }
+
+  /* Bottom Navigation HUD */
+  .nav {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px;
+    background: rgba(10, 17, 32, 0.86); border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(16px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    color: #e2e8f0; font-size: 12px;
+  }
+  .nav button {
+    border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08);
+    color: #ffffff; border-radius: 999px; padding: 6px 13px; font-family: inherit;
+    font-weight: 600; font-size: 12px; cursor: pointer; transition: all 0.18s ease;
+  }
+  .nav button:hover:not(:disabled) { background: var(--blue); border-color: var(--blue); transform: translateY(-1px); }
+  .nav button:disabled { opacity: 0.35; cursor: not-allowed; }
+  .nav button.playing { background: var(--teal); border-color: var(--teal); }
+
+  .dots { display: flex; align-items: center; gap: 6px; }
+  .nav-dot {
+    width: 8px; height: 8px; border-radius: 999px; border: 0; padding: 0;
+    background: rgba(255, 255, 255, 0.28); cursor: pointer;
+    transition: width 0.3s var(--ease-spring), background 0.25s ease;
+  }
+  .nav-dot.active { width: 26px; background: linear-gradient(90deg, #38bdf8, #34d399); }
+
+  .auto-bar {
+    position: absolute; top: 0; left: 0; height: 4px; width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--teal), #34d399); z-index: 10;
+  }
+
+  .kbd-hint {
+    opacity: 0.65; font-size: 11px; padding-left: 8px;
+    border-left: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  @media (max-aspect-ratio: 4/3) {
+    .deck { padding: 10px 10px 66px; }
+    .slide { width: 97vw; padding: 4.5%; }
+    .barrow { grid-template-columns: 96px 1fr 68px; }
+    .kbd-hint { display: none; }
+  }
+
+  @media print {
+    html, body { background: white; overflow: visible; }
+    #bgCanvas, .nav, .auto-bar, .kinetic-shapes { display: none !important; }
+    .deck { display: block; padding: 0; }
+    .slide {
+      display: flex !important; width: 100vw; height: 56.25vw; aspect-ratio: 16 / 9;
+      border-radius: 0; box-shadow: none; page-break-after: always;
+    }
+    .fill, .anim, .metric::after, .donut-male { opacity: 1 !important; transform: none !important; animation: none !important; stroke-dashoffset: 5.3 !important; }
+    @page { size: landscape; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<div class="deck">
+
+  <!-- SLIDE 1: COVER -->
+  <section class="slide cover active" data-title="Overview">
+    <div class="auto-bar"></div>
+    <div class="orbit-stage">
+      <div class="orbit-ring"><span class="orbit-node"></span></div>
+      <div class="orbit-ring r2"><span class="orbit-node"></span></div>
+      <div class="orbit-ring r3"></div>
+    </div>
+    <div class="kicker anim left d1">Weekly Briefing &middot; 5–10 Min Visual Readout</div>
+    <h1 class="anim up d2">Football Archive:<br>Structure &amp; Scale</h1>
+    <p class="sub anim up d3">Visual snapshot of the six-file Kaggle dataset across sides, entities, and schema depth.</p>
+    <div class="anim pop d4" style="margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap;">
+      <span class="pill"><span class="pulse-dot"></span> 193,697 total rows</span>
+      <span class="pill">6 CSV tables</span>
+      <span class="pill">101.3 MB uncompressed</span>
+    </div>
+    <div class="footer">
+      <span>MANAGEMENT BRIEFING &middot; ARCHIVE (2).ZIP</span>
+      <span>01 / 05</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: EXECUTIVE KPI SNAPSHOT -->
+  <section class="slide" data-title="Scale Snapshot">
+    <div class="auto-bar"></div>
+    <div class="kinetic-shapes"><div class="k-blob b1"></div><div class="k-blob b2"></div></div>
+    <div class="kicker anim left d1">01 &middot; Executive Snapshot</div>
+    <h2 class="anim up d1">High-volume player core, uneven side coverage</h2>
+    <p class="sub anim up d2">Three immediate takeaways before committing deeper analytics bandwidth.</p>
+
+    <div class="grid three" style="margin-top: 20px;">
+      <div class="card metric float-idle anim pop d2" style="--accent: var(--blue);">
+        <div class="value" data-count="193697" data-decimals="0">193,697</div>
+        <div class="label">Total records across 6 CSV files (101.3 MB raw)</div>
+      </div>
+      <div class="card metric float-idle anim pop d3" style="--accent: var(--teal);">
+        <div class="value" data-count="95.5" data-decimals="1" data-suffix="%">95.5%</div>
+        <div class="label">Share of all rows in player tables (185,056 rows)</div>
+      </div>
+      <div class="card metric float-idle anim pop d4" style="--accent: var(--coral);">
+        <div class="value" data-count="35.1" data-decimals="1" data-suffix="x">35.1x</div>
+        <div class="label">Male-to-female row ratio (188,337 vs. 5,360 rows)</div>
+      </div>
+    </div>
+
+    <div class="grid two" style="margin-top: 18px; align-items: stretch;">
+      <div class="card panel anim up d4">
+        <h3>Scope Implication</h3>
+        <div class="bigline">Treat men’s and women’s tables as distinct sample sizes.</div>
+      </div>
+      <div class="card panel anim up d5">
+        <h3>Priority Focus</h3>
+        <div class="bigline">Players drive 97.2% of raw file size; teams &amp; coaches add context.</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>SOURCE: ARCHIVE (2).ZIP METADATA &amp; CSV HEADERS</span>
+      <span>02 / 05</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: ENTITY & SIDE VISUAL BREAKDOWN -->
+  <section class="slide" data-title="Entity & Side Split">
+    <div class="auto-bar"></div>
+    <div class="kinetic-shapes"><div class="k-blob b1"></div><div class="k-blob b2"></div></div>
+    <div class="kicker anim left d1">02 &middot; Volume Breakdown</div>
+    <h2 class="anim up d1">Where the rows and file weight sit</h2>
+    <p class="sub anim up d2">Switch between record counts and uncompressed byte share across all six files.</p>
+
+    <div class="grid two" style="margin-top: 16px; align-items: stretch;">
+      <div class="card panel anim zoom d3">
+        <h3>
+          <span>File Comparison</span>
+          <span class="toggle-group">
+            <button class="toggle-btn active" data-metric="rows">Rows</button>
+            <button class="toggle-btn" data-metric="size">Size (MB)</button>
+          </span>
+        </h3>
+        <div id="fileBars">
+          <div class="barrow">
+            <span>Male Players</span>
+            <div class="track"><div class="fill" data-rows-w="100%" data-size-w="100%" style="width:100%; background:var(--blue);"></div></div>
+            <strong data-rows-t="180,021" data-size-t="91.9 MB">180,021</strong>
+          </div>
+          <div class="barrow">
+            <span>Male Teams</span>
+            <div class="track"><div class="fill" data-rows-w="3.9%" data-size-w="2.2%" style="width:3.9%; background:#3b82f6;"></div></div>
+            <strong data-rows-t="6,947" data-size-t="2.0 MB">6,947</strong>
+          </div>
+          <div class="barrow">
+            <span>Female Players</span>
+            <div class="track"><div class="fill" data-rows-w="2.8%" data-size-w="2.6%" style="width:2.8%; background:var(--teal);"></div></div>
+            <strong data-rows-t="5,035" data-size-t="2.4 MB">5,035</strong>
+          </div>
+          <div class="barrow">
+            <span>Male Coaches</span>
+            <div class="track"><div class="fill" data-rows-w="0.8%" data-size-w="0.24%" style="width:0.8%; background:#60a5fa;"></div></div>
+            <strong data-rows-t="1,369" data-size-t="0.22 MB">1,369</strong>
+          </div>
+          <div class="barrow">
+            <span>Female Teams</span>
+            <div class="track"><div class="fill" data-rows-w="0.13%" data-size-w="0.07%" style="width:0.13%; background:#2dd4bf;"></div></div>
+            <strong data-rows-t="231" data-size-t="0.07 MB">231</strong>
+          </div>
+          <div class="barrow">
+            <span>Female Coaches</span>
+            <div class="track"><div class="fill" data-rows-w="0.05%" data-size-w="0.02%" style="width:0.05%; background:#5eead4;"></div></div>
+            <strong data-rows-t="94" data-size-t="0.01 MB">94</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card panel anim up d4" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <h3>Side Balance</h3>
+          <div style="margin: 10px 0 16px;">
+            <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:6px;">
+              <strong>Male (3 CSVs)</strong><strong>188,337 rows (97.2%)</strong>
+            </div>
+            <div class="track" style="height:16px;">
+              <div class="fill" style="width:97.2%; background:linear-gradient(90deg, #2563eb, #38bdf8);"></div>
+            </div>
+          </div>
+          <div style="margin: 10px 0;">
+            <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:6px;">
+              <strong>Female (3 CSVs)</strong><strong style="color:var(--teal);">5,360 rows (2.8%)</strong>
+            </div>
+            <div class="track" style="height:16px;">
+              <div class="fill" style="width:2.8%; background:linear-gradient(90deg, #0d9488, #2dd4bf);"></div>
+            </div>
+          </div>
+          <div class="donut-wrap">
+            <svg class="donut-svg" viewBox="0 0 72 72">
+              <circle class="donut-base" cx="36" cy="36" r="30"></circle>
+              <circle class="donut-male" cx="36" cy="36" r="30"></circle>
+            </svg>
+            <div>
+              <div style="font-size:12px; color:var(--muted); font-weight:700;">ROW SHARE RING</div>
+              <div style="font-size:15px; font-weight:800; color:var(--navy);">97.2% Male <span style="color:var(--teal);">/ 2.8% Female</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="note" id="barNote">Male and female tables share identical column counts per entity type.</p>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>SOURCE: ALL 6 CSVS IN ARCHIVE (2).ZIP</span>
+      <span>03 / 05</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: SCHEMA & FEATURE DEPTH -->
+  <section class="slide" data-title="Schema Depth">
+    <div class="auto-bar"></div>
+    <div class="kinetic-shapes"><div class="k-blob b1"></div><div class="k-blob b2"></div></div>
+    <div class="kicker anim left d1">03 &middot; Feature Architecture</div>
+    <h2 class="anim up d1">Three entity schemas, asymmetric column depth</h2>
+    <p class="sub anim up d2">Matched schemas across male and female files allow clean side-by-side comparison.</p>
+
+    <div class="grid three" style="margin-top: 20px;">
+      <div class="card panel float-idle anim pop d2">
+        <span class="schema-badge">109 COLUMNS</span>
+        <h3>Players</h3>
+        <div class="bigline" style="font-size:20px;">185,056 total rows</div>
+        <div class="chip-row">
+          <span class="chip">player_id</span>
+          <span class="chip">fifa_version</span>
+          <span class="chip">update_as_of</span>
+          <span class="chip">short_name</span>
+          <span class="chip">player_positions</span>
+        </div>
+        <p class="note">Deepest attribute table; suited for cohort &amp; rating profiling.</p>
+      </div>
+
+      <div class="card panel float-idle anim pop d3">
+        <span class="schema-badge teal">54 COLUMNS</span>
+        <h3>Teams</h3>
+        <div class="bigline" style="font-size:20px;">7,178 total rows</div>
+        <div class="chip-row">
+          <span class="chip">team_id</span>
+          <span class="chip">fifa_version</span>
+          <span class="chip">update_as_of</span>
+          <span class="chip">team_name</span>
+          <span class="chip">league_name</span>
+        </div>
+        <p class="note">Mid-depth club/league table tracking version snapshots.</p>
+      </div>
+
+      <div class="card panel float-idle anim pop d4">
+        <span class="schema-badge amber">8 COLUMNS</span>
+        <h3>Coaches</h3>
+        <div class="bigline" style="font-size:20px;">1,463 total rows</div>
+        <div class="chip-row">
+          <span class="chip">coach_id</span>
+          <span class="chip">short_name</span>
+          <span class="chip">dob</span>
+          <span class="chip">nationality_name</span>
+        </div>
+        <p class="note">Lean profile table; no version/update columns in header.</p>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>SOURCE: CSV HEADERS IN ARCHIVE (2).ZIP</span>
+      <span>04 / 05</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: NEXT STEPS FOR THE TEAM -->
+  <section class="slide" data-title="Next Steps">
+    <div class="auto-bar"></div>
+    <div class="kinetic-shapes"><div class="k-blob b1"></div><div class="k-blob b2"></div></div>
+    <div class="kicker anim left d1">04 &middot; Recommended Next Steps</div>
+    <h2 class="anim up d1">Quick validation before deeper modeling</h2>
+    <p class="sub anim up d2">Three lightweight checks to align definitions before next week’s readout.</p>
+
+    <div class="grid three" style="margin-top: 22px;">
+      <div class="card metric float-idle anim pop d2" style="--accent: var(--blue);">
+        <div class="value" style="font-size:22px; color:var(--blue);">01 &middot; Snapshot Audit</div>
+        <div class="label">Inspect <code>fifa_version</code> and <code>update_as_of</code> values to separate single-release vs. multi-release rows.</div>
+      </div>
+      <div class="card metric float-idle anim pop d3" style="--accent: var(--teal);">
+        <div class="value" style="font-size:22px; color:var(--teal);">02 &middot; Coverage Check</div>
+        <div class="label">Compare league and release counts between male and female player/team tables.</div>
+      </div>
+      <div class="card metric float-idle anim pop d4" style="--accent: var(--amber);">
+        <div class="value" style="font-size:22px; color:var(--amber);">03 &middot; Missingness</div>
+        <div class="label">Check null rates and ID uniqueness before joining or aggregating metrics.</div>
+      </div>
+    </div>
+
+    <div class="card panel anim up d5" style="margin-top: 18px;">
+      <div class="bigline">Decision prompt for today: Which business question should anchor our first deep dive?</div>
+    </div>
+
+    <div class="footer">
+      <span>WEEKLY BUSINESS REVIEW &middot; ARCHIVE (2).ZIP</span>
+      <span>05 / 05</span>
+    </div>
+  </section>
+
+</div>
+
+<nav class="nav" aria-label="Slide navigation">
+  <button id="prev" aria-label="Previous slide">&larr; Back</button>
+  <div class="dots" id="dots"></div>
+  <span id="count" style="font-variant-numeric: tabular-nums; font-weight: 700;">1 / 5</span>
+  <button id="next" aria-label="Next slide">Next &rarr;</button>
+  <button id="autoBtn" aria-label="Autoplay slides">&#9654; Auto</button>
+  <span class="kbd-hint">&larr; &rarr; keys &middot; F fullscreen &middot; P print</span>
+</nav>
+
+<script>
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, mouse = { x: -999, y: -999 };
+  const pts = Array.from({ length: 52 }, () => ({
+    x: Math.random() * 1600,
+    y: Math.random() * 900,
+    vx: (Math.random() - 0.5) * 0.42,
+    vy: (Math.random() - 0.5) * 0.42,
+    r: 1.4 + Math.random() * 1.8
+  }));
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize);
+  window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  resize();
+
+  function drawBg() {
+    ctx.clearRect(0, 0, W, H);
+    const g = ctx.createRadialGradient(W * 0.5, H * 0.1, 0, W * 0.5, H * 0.5, Math.max(W, H));
+    g.addColorStop(0, '#142642');
+    g.addColorStop(1, '#040914');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(94, 234, 212, 0.38)';
+      ctx.fill();
+
+      for (let j = i + 1; j < pts.length; j++) {
+        const q = pts[j];
+        const dist = Math.hypot(p.x - q.x, p.y - q.y);
+        if (dist < 145) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 145) * 0.15})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+      const mDist = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+      if (mDist < 175) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.strokeStyle = `rgba(94, 234, 212, ${(1 - mDist / 175) * 0.3})`;
+        ctx.stroke();
+      }
+    }
+    requestAnimationFrame(drawBg);
+  }
+  drawBg();
+
+  const slides = [...document.querySelectorAll('.slide')];
+  const dotsWrap = document.getElementById('dots');
+  let idx = 0, autoTimer = null, autoProg = null;
+
+  slides.forEach((s, k) => {
+    const b = document.createElement('button');
+    b.className = 'nav-dot' + (k === 0 ? ' active' : '');
+    b.title = s.dataset.title || `Slide ${k + 1}`;
+    b.onclick = () => { stopAuto(); show(k); };
+    dotsWrap.appendChild(b);
+  });
+
+  function animateCounters(slide) {
+    slide.querySelectorAll('[data-count]').forEach(el => {
+      const target = parseFloat(el.dataset.count);
+      const dec = parseInt(el.dataset.decimals || '0', 10);
+      const suffix = el.dataset.suffix || '';
+      const dur = 900;
+      const start = performance.now();
+      function tick(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const ease = 1 - Math.pow(1 - t, 4);
+        const val = target * ease;
+        el.textContent = (dec === 0 ? Math.round(val).toLocaleString() : val.toFixed(dec)) + suffix;
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function show(n) {
+    const prevIdx = idx;
+    idx = Math.max(0, Math.min(slides.length - 1, n));
+    const goingBack = idx < prevIdx;
+
+    slides.forEach((s, k) => {
+      s.classList.remove('active', 'from-prev');
+      if (k === idx) {
+        void s.offsetWidth;
+        s.classList.add('active');
+        if (goingBack) s.classList.add('from-prev');
+      }
+    });
+
+    [...dotsWrap.children].forEach((d, k) => d.classList.toggle('active', k === idx));
+    document.getElementById('count').textContent = `${idx + 1} / ${slides.length}`;
+    document.getElementById('prev').disabled = idx === 0;
+    document.getElementById('next').disabled = idx === slides.length - 1;
+    animateCounters(slides[idx]);
+  }
+
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      const rx = (((y / r.height) - 0.5) * -5.5);
+      const ry = (((x / r.width) - 0.5) * 5.5);
+      card.style.setProperty('--mx', `${x}px`);
+      card.style.setProperty('--my', `${y}px`);
+      card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+    });
+    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+  });
+
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = btn.dataset.metric;
+      document.querySelectorAll('#fileBars .barrow').forEach(row => {
+        const fill = row.querySelector('.fill');
+        const val = row.querySelector('strong');
+        fill.style.width = mode === 'rows' ? fill.dataset.rowsW : fill.dataset.sizeW;
+        val.textContent = mode === 'rows' ? val.dataset.rowsT : val.dataset.sizeT;
+      });
+      document.getElementById('barNote').textContent = mode === 'rows'
+        ? 'Showing exact row counts across all six CSV files.'
+        : 'Showing uncompressed file sizes in megabytes (101.3 MB total).';
+    });
+  });
+
+  const autoBtn = document.getElementById('autoBtn');
+  function stopAuto() {
+    clearInterval(autoTimer); clearInterval(autoProg); autoTimer = null;
+    autoBtn.classList.remove('playing'); autoBtn.innerHTML = '&#9654; Auto';
+    document.querySelectorAll('.auto-bar').forEach(b => b.style.width = '0%');
+  }
+  function startAuto() {
+    stopAuto();
+    autoBtn.classList.add('playing'); autoBtn.innerHTML = '&#10074;&#10074; Pause';
+    const stepMs = 6500;
+    let start = performance.now();
+    autoProg = setInterval(() => {
+      const bar = slides[idx].querySelector('.auto-bar');
+      if (bar) bar.style.width = Math.min(100, ((performance.now() - start) / stepMs) * 100) + '%';
+    }, 40);
+    autoTimer = setInterval(() => {
+      start = performance.now();
+      show(idx + 1 >= slides.length ? 0 : idx + 1);
+    }, stepMs);
+  }
+  autoBtn.onclick = () => autoTimer ? stopAuto() : startAuto();
+  document.getElementById('prev').onclick = () => { stopAuto(); show(idx - 1); };
+  document.getElementById('next').onclick = () => { stopAuto(); show(idx + 1); };
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); stopAuto(); show(idx + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); stopAuto(); show(idx - 1); }
+    if (e.key.toLowerCase() === 'f') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+    if (e.key.toLowerCase() === 'p') window.print();
+  });
+
+  show(0);
+</script>
+</body>
+</html>
+"""
+
+with open("football_archive_management_briefing_motion.html", "w", encoding="utf-8") as f:
+    f.write(html_code)
+
+print("Saved football_archive_management_briefing_motion.html")
